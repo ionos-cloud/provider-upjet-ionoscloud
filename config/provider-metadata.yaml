@@ -1747,7 +1747,7 @@ resources:
                   "location": "de/fra",
                   "name": "example-kafka-cluster",
                   "size": "S",
-                  "version": "3.9.0"
+                  "version": "4.0.0"
                 }
               references:
                 connections.datacenter_id: ionoscloud_datacenter.example.id
@@ -1777,7 +1777,7 @@ resources:
                   "location": "${ionoscloud_datacenter.example.location}",
                   "name": "example-kafka-cluster",
                   "size": "S",
-                  "version": "3.9.0"
+                  "version": "4.0.0"
                 }
               references:
                 connections.broker_addresses: local.kafka_cluster_broker_ips_cidr
@@ -1836,7 +1836,7 @@ resources:
             location: '- (Optional)[string] The location of the Kafka Cluster. Possible values: de/fra, de/fra/1, de/fra/2, de/txl, fr/par, es/vit, gb/lhr, gb/bhx, us/las, us/mci, us/ewr. If this is not set and if no value is provided for the IONOS_API_URL env var, the default location will be: de/fra.'
             name: '- (Required)[string] Name of the Kafka Cluster.'
             size: '- (Required)[string] Size of the Kafka Cluster. Possible values: XS, S'
-            version: '- (Required)[string] Version of the Kafka Cluster. Possible values: 3.9.0'
+            version: '- (Required)[string] Version of the Kafka Cluster. Possible values: 4.0.0'
         importStatements:
             - terraform import ionoscloud_kafka_cluster.mycluster location:kafka cluster uuid
     ionoscloud_kafka_cluster_topic:
@@ -1881,7 +1881,7 @@ resources:
                       "location": "${ionoscloud_datacenter.example.location}",
                       "name": "example-kafka-cluster",
                       "size": "S",
-                      "version": "3.9.0"
+                      "version": "4.0.0"
                     }
                 ionoscloud_lan.example: |-
                     {
@@ -1921,7 +1921,7 @@ resources:
                       "location": "${ionoscloud_datacenter.example.location}",
                       "name": "example-kafka-cluster",
                       "size": "S",
-                      "version": "3.9.0"
+                      "version": "4.0.0"
                     }
                 ionoscloud_lan.example: |-
                     {
@@ -2164,6 +2164,10 @@ resources:
                           "type": "loki"
                         }
                       ],
+                      "labels": [
+                        "app",
+                        "namespace"
+                      ],
                       "protocol": "http",
                       "source": "kubernetes",
                       "tag": "tagexample"
@@ -2222,12 +2226,14 @@ resources:
             grafana_address: '- (Computed)[string] The Grafana address is where user can access their logs, create dashboards, and set up alerts'
             http_address: '- (Computed)[string] The HTTP address of the pipeline. This is the address to which logs are sent using the HTTP protocol.'
             key: '- (Computed)[string] The key is shared once and is used to authenticate the logs sent to the pipeline'
+            labels: '- (Optional)[set] Custom labels to filter and report logs.'
             location: '- (Optional)[string] The location of the Logging pipeline. Default: de/txl. Available locations: de/fra, de/fra/1, de/fra/2, de/txl, es/vit, gb/lhr, fr/par. If this is not set and if no value is provided for the IONOS_API_URL_LOGGING env var, the default location will be: de/txl.'
             log: '- (Required)[list] Pipeline logs, a list that contains elements with the following structure:'
             name: '- (Required)[string] The name of the Logging pipeline.'
-            protocol: '- (Required)[string] "Protocol to use as intake. Possible values are: http, tcp."'
+            protocol: '- (Required)[string] "Protocol to use as intake. Possible values are: http, tcp, otlp."'
             retention_in_days: '- (Optional)[int] Defines the number of days a log record should be kept in loki. Works with loki destination type only. Can be one of: 7, 14, 30.'
             source: '- (Required)[string] The source parser to be used.'
+            status_message: '- (Computed)[string] Details about the state of the pipeline, e.g. the reason of the failure if the pipeline is in FAILED state.'
             tag: '- (Required)[string] The tag is used to distinguish different pipelines. Must be unique amongst the pipeline''s array items.'
             tcp_address: '- (Computed)[string] The TCP address of the pipeline. This is the address to which logs are sent using the TCP protocol.'
             type: '- (Optional)[string] The internal output stream to send logs to.'
@@ -2666,8 +2672,7 @@ resources:
               manifest: '{}'
         argumentDocs:
             BUSINESS: — compute and storage come from a predefined template via instance_template_id, and the number of instances via instance_count.
-            ENTERPRISE: — compute and storage are set directly via the instances object; supports sharding and bi_connector_enabled.
-            bi_connector_enabled: '- (Optional)(Computed)[bool] Enables or disables the MongoDB BI Connector. Can only be enabled for the ENTERPRISE edition. Defaults to false.'
+            ENTERPRISE: — compute and storage are set directly via the instances object; supports sharding.
             connection_uri: '- The connection string used to access the cluster.'
             connections: '- (Required)[object] Connection information of the MongoDB cluster.'
             cores: '- (Required)[int] The number of CPU cores per instance (between 1 and 62).'
@@ -2685,7 +2690,7 @@ resources:
             instance_template_id: '- (Optional)[string] The ID (UUID) of the instance template defining cores, RAM and storage (see the ionoscloud_mongo_templates_v2 data source). Required for the BUSINESS edition; not valid for ENTERPRISE. Immutable — changing it forces a new resource.'
             instances: '- (Optional)[object] Compute and storage configuration for each instance. Required for the ENTERPRISE edition; not valid for BUSINESS.'
             lan_id: '- (Required)[string] The numeric LAN ID to connect your instance to. Immutable — changing it forces a new resource.'
-            location: '- (Required)[string] The location of the cluster. Changing this forces a new resource. Available: gb/bhx, us/ewr.'
+            location: '- (Required)[string] The location of the cluster. Changing this forces a new resource. Available: de/fra, de/txl, es/vit, fr/par, gb/bhx, gb/lhr, us/ewr, us/mci.'
             logs_enabled: '- (Optional)(Computed)[bool] Allows or disallows the collection and reporting of logs for this cluster''s observability. If the observability service is not activated on the contract, this setting is accepted but has no effect. Defaults to false.'
             maintenance_window: '- (Required)[object] A weekly 4 hour-long window, during which maintenance might occur.'
             metrics_enabled: '- (Optional)(Computed)[bool] Allows or disallows the collection and reporting of metrics for this cluster''s observability. If the observability service is not activated on the contract, this setting is accepted but has no effect. Defaults to false.'
@@ -2694,7 +2699,7 @@ resources:
             ram: '- (Required)[int] The amount of memory per instance in gigabytes (GB) (between 6 and 240).'
             recovery_target_datetime: '- (Optional)[string] ISO 8601 timestamp causing the system to replay snapshots up to the specified time. Optional for create-time restore; required for in-place restore during an update.'
             restore_from_snapshot: '- (Optional)[object] Restores the cluster from a snapshot.'
-            retention_days: '- (Required)[int] Configures how many days cluster snapshots are retained before being automatically deleted (between 1 and 365).'
+            retention_days: '- (Required)[int] Configures how many days cluster snapshots are retained before being automatically deleted. Accepted values: 3, 4, 5, 6, 7, 15, 30, 60, 90, 120, 180, 360. Reducing this value purges existing snapshots that fall outside the new retention window.'
             sharding: '- (Optional)[object] Sharding properties. Can only be set for the ENTERPRISE edition.'
             shards: '- (Optional)(Computed)[int] The number of shards to create in the cluster (between 2 and 5). When sharding is enabled, the instances count signifies the number of replicas per shard.'
             snapshot: '- (Required)[object] Snapshot storage and retention configuration for the cluster.'

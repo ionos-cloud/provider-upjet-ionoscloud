@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 - Bumped upjet to v2.5.1 (crossplane-runtime v2.4.0): `BucketVersioning` `versioningConfiguration` and `BucketServerSideEncryptionConfiguration` `rule[].applyServerSideEncryptionByDefault` can now be set in `spec.forProvider` (they were generated into `status.atProvider` only); removed the API Gateway and Data Platform CRDs, which had no controllers since the Terraform provider dropped these resources; bumped Go to 1.26.11, `github.com/getkin/kin-openapi` to v0.149.0 and `golang.org/x/net` to v0.62.0 to fix CVEs (GO-2026-6859, GO-2026-6795)
 - Updated Terraform provider to v6.7.41 (hot-plug flags on volumes are now settable)
+- Updated Terraform provider to v6.7.44: MongoDB V2 `MongodbCluster` supports the `de/fra`, `de/txl`, `gb/lhr`, `fr/par`, `es/vit` and `us/mci` locations and drops `biConnectorEnabled`, which the Terraform provider removed; logging `Pipeline` gains `log[].labels` and `status.atProvider.statusMessage`, and a pipeline that ends up `FAILED` now fails right away with the API's status message instead of waiting for the timeout
+- Updated the Kafka examples (cluster and namespaced) to version 4.0.0, the only version the Terraform provider supports, and added `labels` to the logging `Pipeline` examples
 
 ## [0.6.2]
 - Updated Terraform provider to v6.7.40

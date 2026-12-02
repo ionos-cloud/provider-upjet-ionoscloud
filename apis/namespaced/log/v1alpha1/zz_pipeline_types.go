@@ -51,8 +51,13 @@ type LogInitParameters struct {
 	// The internal output stream to send logs to. Possible values are: loki.
 	Destinations []DestinationsInitParameters `json:"destinations,omitempty" tf:"destinations,omitempty"`
 
-	// [string] "Protocol to use as intake. Possible values are: http, tcp."
-	// Protocol to use as intake. Possible values are: http, tcp.
+	// [set] Custom labels to filter and report logs.
+	// Optional custom labels to filter and report logs
+	// +listType=set
+	Labels []*string `json:"labels,omitempty" tf:"labels,omitempty"`
+
+	// [string] "Protocol to use as intake. Possible values are: http, tcp, otlp."
+	// Protocol to use as intake. Possible values are: http, tcp, otlp.
 	Protocol *string `json:"protocol,omitempty" tf:"protocol,omitempty"`
 
 	// [string] The source parser to be used.
@@ -70,8 +75,13 @@ type LogObservation struct {
 	// The internal output stream to send logs to. Possible values are: loki.
 	Destinations []DestinationsObservation `json:"destinations,omitempty" tf:"destinations,omitempty"`
 
-	// [string] "Protocol to use as intake. Possible values are: http, tcp."
-	// Protocol to use as intake. Possible values are: http, tcp.
+	// [set] Custom labels to filter and report logs.
+	// Optional custom labels to filter and report logs
+	// +listType=set
+	Labels []*string `json:"labels,omitempty" tf:"labels,omitempty"`
+
+	// [string] "Protocol to use as intake. Possible values are: http, tcp, otlp."
+	// Protocol to use as intake. Possible values are: http, tcp, otlp.
 	Protocol *string `json:"protocol,omitempty" tf:"protocol,omitempty"`
 
 	Public *bool `json:"public,omitempty" tf:"public,omitempty"`
@@ -92,8 +102,14 @@ type LogParameters struct {
 	// +kubebuilder:validation:Optional
 	Destinations []DestinationsParameters `json:"destinations,omitempty" tf:"destinations,omitempty"`
 
-	// [string] "Protocol to use as intake. Possible values are: http, tcp."
-	// Protocol to use as intake. Possible values are: http, tcp.
+	// [set] Custom labels to filter and report logs.
+	// Optional custom labels to filter and report logs
+	// +kubebuilder:validation:Optional
+	// +listType=set
+	Labels []*string `json:"labels,omitempty" tf:"labels,omitempty"`
+
+	// [string] "Protocol to use as intake. Possible values are: http, tcp, otlp."
+	// Protocol to use as intake. Possible values are: http, tcp, otlp.
 	// +kubebuilder:validation:Optional
 	Protocol *string `json:"protocol" tf:"protocol,omitempty"`
 
@@ -142,6 +158,10 @@ type PipelineObservation struct {
 
 	// [string] The name of the Logging pipeline.
 	Name *string `json:"name,omitempty" tf:"name,omitempty"`
+
+	// (Computed)[string] Details about the state of the pipeline, e.g. the reason of the failure if the pipeline is in FAILED state.
+	// Details about the state of the pipeline, e.g. the reason of the failure if the pipeline is in FAILED state
+	StatusMessage *string `json:"statusMessage,omitempty" tf:"status_message,omitempty"`
 
 	// (Computed)[string] The TCP address of the pipeline. This is the address to which logs are sent using the TCP protocol.
 	// The TCP address of the pipeline. This is the address to which logs are sent using the TCP protocol
