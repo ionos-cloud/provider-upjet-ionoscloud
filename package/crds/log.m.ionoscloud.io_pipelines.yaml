@@ -86,10 +86,18 @@ spec:
                                 type: string
                             type: object
                           type: array
+                        labels:
+                          description: |-
+                            [set] Custom labels to filter and report logs.
+                            Optional custom labels to filter and report logs
+                          items:
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: set
                         protocol:
                           description: |-
-                            [string] "Protocol to use as intake. Possible values are: http, tcp."
-                            Protocol to use as intake. Possible values are: http, tcp.
+                            [string] "Protocol to use as intake. Possible values are: http, tcp, otlp."
+                            Protocol to use as intake. Possible values are: http, tcp, otlp.
                           type: string
                         source:
                           description: |-
@@ -147,10 +155,18 @@ spec:
                                 type: string
                             type: object
                           type: array
+                        labels:
+                          description: |-
+                            [set] Custom labels to filter and report logs.
+                            Optional custom labels to filter and report logs
+                          items:
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: set
                         protocol:
                           description: |-
-                            [string] "Protocol to use as intake. Possible values are: http, tcp."
-                            Protocol to use as intake. Possible values are: http, tcp.
+                            [string] "Protocol to use as intake. Possible values are: http, tcp, otlp."
+                            Protocol to use as intake. Possible values are: http, tcp, otlp.
                           type: string
                         source:
                           description: |-
@@ -279,10 +295,18 @@ spec:
                                 type: string
                             type: object
                           type: array
+                        labels:
+                          description: |-
+                            [set] Custom labels to filter and report logs.
+                            Optional custom labels to filter and report logs
+                          items:
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: set
                         protocol:
                           description: |-
-                            [string] "Protocol to use as intake. Possible values are: http, tcp."
-                            Protocol to use as intake. Possible values are: http, tcp.
+                            [string] "Protocol to use as intake. Possible values are: http, tcp, otlp."
+                            Protocol to use as intake. Possible values are: http, tcp, otlp.
                           type: string
                         public:
                           type: boolean
@@ -300,6 +324,11 @@ spec:
                     type: array
                   name:
                     description: '[string] The name of the Logging pipeline.'
+                    type: string
+                  statusMessage:
+                    description: |-
+                      (Computed)[string] Details about the state of the pipeline, e.g. the reason of the failure if the pipeline is in FAILED state.
+                      Details about the state of the pipeline, e.g. the reason of the failure if the pipeline is in FAILED state
                     type: string
                   tcpAddress:
                     description: |-

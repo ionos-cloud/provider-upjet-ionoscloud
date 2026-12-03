@@ -239,10 +239,6 @@ type MaintenanceWindowParameters struct {
 
 type MongodbClusterInitParameters struct {
 
-	// (Computed)[bool] Enables or disables the MongoDB BI Connector. Can only be enabled for the ENTERPRISE edition. Defaults to false.
-	// Enables or disables the MongoDB BI Connector for this cluster. Can only be enabled for the ENTERPRISE edition. Defaults to false.
-	BiConnectorEnabled *bool `json:"biConnectorEnabled,omitempty" tf:"bi_connector_enabled,omitempty"`
-
 	// [object] Connection information of the MongoDB cluster.
 	Connections *ConnectionsInitParameters `json:"connections,omitempty" tf:"connections,omitempty"`
 
@@ -268,8 +264,8 @@ type MongodbClusterInitParameters struct {
 	// [object] Compute and storage configuration for each instance. Required for the ENTERPRISE edition; not valid for BUSINESS.
 	Instances *InstancesInitParameters `json:"instances,omitempty" tf:"instances,omitempty"`
 
-	// [string] The location of the cluster. Changing this forces a new resource. Available: gb/bhx, us/ewr.
-	// The location of the cluster. Changing this forces re-creation. Available locations: `gb/bhx`, `us/ewr`.
+	// [string] The location of the cluster. Changing this forces a new resource. Available: de/fra, de/txl, es/vit, fr/par, gb/bhx, gb/lhr, us/ewr, us/mci.
+	// The location of the cluster. Changing this forces re-creation. Available locations: `de/fra`, `de/txl`, `es/vit`, `fr/par`, `gb/bhx`, `gb/lhr`, `us/ewr`, `us/mci`.
 	Location *string `json:"location,omitempty" tf:"location,omitempty"`
 
 	// (Computed)[bool] Allows or disallows the collection and reporting of logs for this cluster's observability. If the observability service is not activated on the contract, this setting is accepted but has no effect. Defaults to false.
@@ -303,10 +299,6 @@ type MongodbClusterInitParameters struct {
 
 type MongodbClusterObservation struct {
 
-	// (Computed)[bool] Enables or disables the MongoDB BI Connector. Can only be enabled for the ENTERPRISE edition. Defaults to false.
-	// Enables or disables the MongoDB BI Connector for this cluster. Can only be enabled for the ENTERPRISE edition. Defaults to false.
-	BiConnectorEnabled *bool `json:"biConnectorEnabled,omitempty" tf:"bi_connector_enabled,omitempty"`
-
 	// The connection string used to access the cluster.
 	// The connection string used to access the cluster.
 	ConnectionURI *string `json:"connectionUri,omitempty" tf:"connection_uri,omitempty"`
@@ -339,8 +331,8 @@ type MongodbClusterObservation struct {
 	// [object] Compute and storage configuration for each instance. Required for the ENTERPRISE edition; not valid for BUSINESS.
 	Instances *InstancesObservation `json:"instances,omitempty" tf:"instances,omitempty"`
 
-	// [string] The location of the cluster. Changing this forces a new resource. Available: gb/bhx, us/ewr.
-	// The location of the cluster. Changing this forces re-creation. Available locations: `gb/bhx`, `us/ewr`.
+	// [string] The location of the cluster. Changing this forces a new resource. Available: de/fra, de/txl, es/vit, fr/par, gb/bhx, gb/lhr, us/ewr, us/mci.
+	// The location of the cluster. Changing this forces re-creation. Available locations: `de/fra`, `de/txl`, `es/vit`, `fr/par`, `gb/bhx`, `gb/lhr`, `us/ewr`, `us/mci`.
 	Location *string `json:"location,omitempty" tf:"location,omitempty"`
 
 	// (Computed)[bool] Allows or disallows the collection and reporting of logs for this cluster's observability. If the observability service is not activated on the contract, this setting is accepted but has no effect. Defaults to false.
@@ -374,11 +366,6 @@ type MongodbClusterObservation struct {
 
 type MongodbClusterParameters struct {
 
-	// (Computed)[bool] Enables or disables the MongoDB BI Connector. Can only be enabled for the ENTERPRISE edition. Defaults to false.
-	// Enables or disables the MongoDB BI Connector for this cluster. Can only be enabled for the ENTERPRISE edition. Defaults to false.
-	// +kubebuilder:validation:Optional
-	BiConnectorEnabled *bool `json:"biConnectorEnabled,omitempty" tf:"bi_connector_enabled,omitempty"`
-
 	// [object] Connection information of the MongoDB cluster.
 	// +kubebuilder:validation:Optional
 	Connections *ConnectionsParameters `json:"connections,omitempty" tf:"connections,omitempty"`
@@ -411,8 +398,8 @@ type MongodbClusterParameters struct {
 	// +kubebuilder:validation:Optional
 	Instances *InstancesParameters `json:"instances,omitempty" tf:"instances,omitempty"`
 
-	// [string] The location of the cluster. Changing this forces a new resource. Available: gb/bhx, us/ewr.
-	// The location of the cluster. Changing this forces re-creation. Available locations: `gb/bhx`, `us/ewr`.
+	// [string] The location of the cluster. Changing this forces a new resource. Available: de/fra, de/txl, es/vit, fr/par, gb/bhx, gb/lhr, us/ewr, us/mci.
+	// The location of the cluster. Changing this forces re-creation. Available locations: `de/fra`, `de/txl`, `es/vit`, `fr/par`, `gb/bhx`, `gb/lhr`, `us/ewr`, `us/mci`.
 	// +kubebuilder:validation:Optional
 	Location *string `json:"location,omitempty" tf:"location,omitempty"`
 
@@ -525,35 +512,35 @@ type ShardingParameters struct {
 
 type SnapshotInitParameters struct {
 
-	// [string] The location of the cluster. Changing this forces a new resource. Available: gb/bhx, us/ewr.
+	// [string] The location of the cluster. Changing this forces a new resource. Available: de/fra, de/txl, es/vit, fr/par, gb/bhx, gb/lhr, us/ewr, us/mci.
 	// The Object Storage location where the snapshots will be created. For added data safety, use a different location than the cluster.
 	Location *string `json:"location,omitempty" tf:"location,omitempty"`
 
-	// [int] Configures how many days cluster snapshots are retained before being automatically deleted (between 1 and 365).
-	// Configures how many days cluster snapshots are retained before being automatically deleted (between 1 and 365). Reducing this value purges existing snapshots that fall outside the new retention window.
+	// [int] Configures how many days cluster snapshots are retained before being automatically deleted. Accepted values: 3, 4, 5, 6, 7, 15, 30, 60, 90, 120, 180, 360. Reducing this value purges existing snapshots that fall outside the new retention window.
+	// Configures how many days cluster snapshots are retained before being automatically deleted. Accepted values: 3, 4, 5, 6, 7, 15, 30, 60, 90, 120, 180, 360. Reducing this value purges existing snapshots that fall outside the new retention window.
 	RetentionDays *float64 `json:"retentionDays,omitempty" tf:"retention_days,omitempty"`
 }
 
 type SnapshotObservation struct {
 
-	// [string] The location of the cluster. Changing this forces a new resource. Available: gb/bhx, us/ewr.
+	// [string] The location of the cluster. Changing this forces a new resource. Available: de/fra, de/txl, es/vit, fr/par, gb/bhx, gb/lhr, us/ewr, us/mci.
 	// The Object Storage location where the snapshots will be created. For added data safety, use a different location than the cluster.
 	Location *string `json:"location,omitempty" tf:"location,omitempty"`
 
-	// [int] Configures how many days cluster snapshots are retained before being automatically deleted (between 1 and 365).
-	// Configures how many days cluster snapshots are retained before being automatically deleted (between 1 and 365). Reducing this value purges existing snapshots that fall outside the new retention window.
+	// [int] Configures how many days cluster snapshots are retained before being automatically deleted. Accepted values: 3, 4, 5, 6, 7, 15, 30, 60, 90, 120, 180, 360. Reducing this value purges existing snapshots that fall outside the new retention window.
+	// Configures how many days cluster snapshots are retained before being automatically deleted. Accepted values: 3, 4, 5, 6, 7, 15, 30, 60, 90, 120, 180, 360. Reducing this value purges existing snapshots that fall outside the new retention window.
 	RetentionDays *float64 `json:"retentionDays,omitempty" tf:"retention_days,omitempty"`
 }
 
 type SnapshotParameters struct {
 
-	// [string] The location of the cluster. Changing this forces a new resource. Available: gb/bhx, us/ewr.
+	// [string] The location of the cluster. Changing this forces a new resource. Available: de/fra, de/txl, es/vit, fr/par, gb/bhx, gb/lhr, us/ewr, us/mci.
 	// The Object Storage location where the snapshots will be created. For added data safety, use a different location than the cluster.
 	// +kubebuilder:validation:Optional
 	Location *string `json:"location" tf:"location,omitempty"`
 
-	// [int] Configures how many days cluster snapshots are retained before being automatically deleted (between 1 and 365).
-	// Configures how many days cluster snapshots are retained before being automatically deleted (between 1 and 365). Reducing this value purges existing snapshots that fall outside the new retention window.
+	// [int] Configures how many days cluster snapshots are retained before being automatically deleted. Accepted values: 3, 4, 5, 6, 7, 15, 30, 60, 90, 120, 180, 360. Reducing this value purges existing snapshots that fall outside the new retention window.
+	// Configures how many days cluster snapshots are retained before being automatically deleted. Accepted values: 3, 4, 5, 6, 7, 15, 30, 60, 90, 120, 180, 360. Reducing this value purges existing snapshots that fall outside the new retention window.
 	// +kubebuilder:validation:Optional
 	RetentionDays *float64 `json:"retentionDays" tf:"retention_days,omitempty"`
 }

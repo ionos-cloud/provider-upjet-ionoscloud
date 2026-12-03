@@ -13,6 +13,9 @@ spec:
     - destinations:
       - retentionInDays: 7
         type: loki
+      labels:
+      - app
+      - namespace
       protocol: http
       source: kubernetes
       tag: tagexample

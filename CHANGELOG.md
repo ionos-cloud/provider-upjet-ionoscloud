@@ -2,16 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.6.4]
+- Updated Terraform provider to v6.7.44: MongoDB V2 `MongodbCluster` supports the `de/fra`, `de/txl`, `gb/lhr`, `fr/par`, `es/vit` and `us/mci` locations and drops `biConnectorEnabled`, which the Terraform provider removed; logging `Pipeline` gains `log[].labels` and `status.atProvider.statusMessage`, and a pipeline that ends up `FAILED` now fails right away with the API's status message instead of waiting for the timeout
+- Updated the Kafka examples (cluster and namespaced) to version 4.0.0, the only version the Terraform provider supports, and added `labels` to the logging `Pipeline` examples
+- The provider image no longer contains OpenTofu or the native Terraform provider plugin, which were never used at runtime (all resources are reconciled in-process); API User-Agents now report the Terraform provider version compiled into the binary instead of a hard-coded 6.7.12
+- The provider image is based on `alpine:3.24.4` again instead of the IONOS Image Factory distroless image, so image builds no longer depend on `harbor.infra.cluster.ionos.com`, which timed out in CI
+
+## [0.6.3]
 - Bumped upjet to v2.5.1 (crossplane-runtime v2.4.0): `BucketVersioning` `versioningConfiguration` and `BucketServerSideEncryptionConfiguration` `rule[].applyServerSideEncryptionByDefault` can now be set in `spec.forProvider` (they were generated into `status.atProvider` only); removed the API Gateway and Data Platform CRDs, which had no controllers since the Terraform provider dropped these resources; bumped Go to 1.26.11, `github.com/getkin/kin-openapi` to v0.149.0 and `golang.org/x/net` to v0.62.0 to fix CVEs (GO-2026-6859, GO-2026-6795)
 - Updated Terraform provider to v6.7.41 (hot-plug flags on volumes are now settable)
+- The k8s `Cluster` now publishes its kubeconfig in its connection secret, under the `kubeconfig` key
 
 ## [0.6.2]
 - Updated Terraform provider to v6.7.40
 - Added MongoDB V2 cluster (ionoscloud_mongo_cluster_v2) as a new Crossplane managed resource
+- Security: bumped Go to 1.26.10 (stdlib CVE-2026-78663, CVE-2026-56857), `golang.org/x/net` to v0.61.0 (CVE-2026-78663), OpenTofu to v1.13.2 and the bundled Terraform provider to v6.7.39 so every Go binary in the image is rebuilt with fixed toolchain/dependencies
 
 ## [0.6.1]
-- Security: bumped Go to 1.26.10 (stdlib CVE-2026-78663, CVE-2026-56857), `golang.org/x/net` to v0.61.0 (CVE-2026-78663), OpenTofu to v1.13.2 and the bundled Terraform provider to v6.7.39 so every Go binary in the image is rebuilt with fixed toolchain/dependencies
 - Fixed `ClusterProviderConfig` being deletable while namespaced managed resources still reference it: the namespaced provider-config controller now also runs the usage-accounting reconciler for `ClusterProviderConfig`, so the `in-use.crossplane.io` finalizer blocks deletion until all `ProviderConfigUsage`s are gone
 
 ## [0.5.9]
