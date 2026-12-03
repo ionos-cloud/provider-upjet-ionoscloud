@@ -2,7 +2,8 @@
 # no-fork architecture, see config/external_name.go: CLIReconciledExternalNameConfigs
 # is empty), so neither the OpenTofu/Terraform CLI nor the native provider plugin
 # is needed at runtime. Only the provider binary is shipped.
-FROM harbor.infra.cluster.ionos.com/imagefactory-public/distroless/static:nonroot@sha256:e072559f9ec00a3a83cdec2036bbfe6b7d0f442e7fcc07a4fe0f067c97593234
+FROM alpine:3.24.4
+RUN apk --no-cache add ca-certificates bash
 
 ARG TARGETOS
 ARG TARGETARCH
