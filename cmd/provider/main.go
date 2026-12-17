@@ -5,6 +5,7 @@ Copyright 2021 Upbound Inc.
 package main
 
 import (
+	"context"
 	"io"
 	"os"
 	"path/filepath"
@@ -14,17 +15,28 @@ import (
 
 	xpcontroller "github.com/crossplane/crossplane-runtime/v2/pkg/controller"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/feature"
+	"github.com/crossplane/crossplane-runtime/v2/pkg/gate"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/logging"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/ratelimiter"
+	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/customresourcesgate"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/statemetrics"
+	xpextv1alpha1 "github.com/crossplane/crossplane/apis/v2/apiextensions/v1alpha1"
 	tjcontroller "github.com/crossplane/upjet/v2/pkg/controller"
 	"github.com/crossplane/upjet/v2/pkg/terraform"
 	"github.com/ionos-cloud/terraform-provider-ionoscloud/v6/xpprovider"
+	"github.com/pkg/errors"
 	"gopkg.in/alecthomas/kingpin.v2"
+	authv1 "k8s.io/api/authorization/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"k8s.io/apimachinery/pkg/api/meta"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/util/wait"
+	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/tools/leaderelection/resourcelock"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/metrics"
 
@@ -39,7 +51,11 @@ import (
 	"github.com/ionos-cloud/provider-upjet-ionoscloud/internal/features"
 )
 
-const terraformProviderModule = "github.com/ionos-cloud/terraform-provider-ionoscloud/v6"
+const (
+	terraformProviderModule = "github.com/ionos-cloud/terraform-provider-ionoscloud/v6"
+	safeStartWaitTimeout    = 3 * time.Minute
+	safeStartPollInterval   = 5 * time.Second
+)
 
 // compiledProviderVersion returns the version (without the "v" prefix) of the
 // terraform-provider-ionoscloud module linked into this binary, or "unknown"
@@ -102,11 +118,20 @@ func main() {
 	cfg, err := ctrl.GetConfig()
 	kingpin.FatalIfError(err, "Cannot get API server rest config")
 
+	// Registered before the manager is created so that the CRD cache options below apply.
+	kingpin.FatalIfError(apiextensionsv1.AddToScheme(clientgoscheme.Scheme), "Cannot add CustomResourceDefinition APIs to scheme")
+
 	mgr, err := ctrl.NewManager(cfg, ctrl.Options{
+		Scheme:           clientgoscheme.Scheme,
 		LeaderElection:   *leaderElection,
 		LeaderElectionID: "crossplane-leader-election-provider-upjet-ionoscloud",
 		Cache: cache.Options{
 			SyncPeriod: syncPeriod,
+			// The safe-start CRD gate caches every CRD in the cluster, but only needs
+			// their names, versions and conditions.
+			ByObject: map[client.Object]cache.ByObject{
+				&apiextensionsv1.CustomResourceDefinition{}: {Transform: customresourcesgate.TransformStripCRDSchema},
+			},
 		},
 		LeaderElectionResourceLock: resourcelock.LeasesResourceLock,
 		LeaseDuration:              func() *time.Duration { d := 60 * time.Second; return &d }(),
@@ -183,7 +208,67 @@ func main() {
 		log.Info("Beta feature enabled", "flag", features.EnableBetaManagementPolicies)
 	}
 
-	kingpin.FatalIfError(clustercontroller.Setup(mgr, clusterOptions), "Cannot setup cluster scoped controllers")
-	kingpin.FatalIfError(namespacedcontroller.Setup(mgr, namespacedOptions), "Cannot setup namespaced controllers")
+	ctx, cancel := context.WithTimeout(context.Background(), safeStartWaitTimeout)
+	canSafeStart, err := safeStartEnabled(ctx, mgr.GetClient(), mgr.GetRESTMapper(), log, safeStartPollInterval)
+	cancel()
+	kingpin.FatalIfError(err, "Cannot check whether the provider can watch CustomResourceDefinitions")
+	if canSafeStart {
+		log.Info("Safe-start enabled: each controller starts once the CRD of its kind is established")
+		crdGate := new(gate.Gate[schema.GroupVersionKind])
+		clusterOptions.Gate = crdGate
+		namespacedOptions.Gate = crdGate
+		kingpin.FatalIfError(customresourcesgate.Setup(mgr, xpcontroller.Options{Logger: log, Gate: crdGate}), "Cannot setup CRD gate")
+		kingpin.FatalIfError(clustercontroller.SetupGated(mgr, clusterOptions), "Cannot setup cluster scoped controllers")
+		kingpin.FatalIfError(namespacedcontroller.SetupGated(mgr, namespacedOptions), "Cannot setup namespaced controllers")
+	} else {
+		log.Info("Safe-start disabled: the provider is not allowed to watch CustomResourceDefinitions, starting all controllers")
+		kingpin.FatalIfError(clustercontroller.Setup(mgr, clusterOptions), "Cannot setup cluster scoped controllers")
+		kingpin.FatalIfError(namespacedcontroller.Setup(mgr, namespacedOptions), "Cannot setup namespaced controllers")
+	}
 	kingpin.FatalIfError(mgr.Start(ctrl.SetupSignalHandler()), "Cannot start controller manager")
+}
+
+// safeStartEnabled reports whether the provider may watch CRDs. Crossplane v2 grants that to safe-start providers but
+// may start their pod first, so it is awaited there; Crossplane v1 (no ManagedResourceDefinition API) never grants it.
+func safeStartEnabled(ctx context.Context, c client.Client, mapper meta.RESTMapper, log logging.Logger, interval time.Duration) (bool, error) {
+	allowed, err := canWatchCRDs(ctx, c)
+	if err != nil || allowed {
+		return allowed, err
+	}
+	mrd := schema.GroupKind{Group: xpextv1alpha1.Group, Kind: xpextv1alpha1.ManagedResourceDefinitionKind}
+	if _, err := mapper.RESTMapping(mrd); err != nil {
+		if meta.IsNoMatchError(err) {
+			return false, nil
+		}
+		return false, errors.Wrap(err, "cannot discover the ManagedResourceDefinition API")
+	}
+	log.Info("Waiting for Crossplane to allow the provider to watch CustomResourceDefinitions")
+	err = wait.PollUntilContextCancel(ctx, interval, false, func(ctx context.Context) (bool, error) {
+		return canWatchCRDs(ctx, c)
+	})
+	if wait.Interrupted(err) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func canWatchCRDs(ctx context.Context, c client.Client) (bool, error) {
+	for _, verb := range []string{"get", "list", "watch"} {
+		sar := &authv1.SelfSubjectAccessReview{
+			Spec: authv1.SelfSubjectAccessReviewSpec{
+				ResourceAttributes: &authv1.ResourceAttributes{
+					Group:    apiextensionsv1.GroupName,
+					Resource: "customresourcedefinitions",
+					Verb:     verb,
+				},
+			},
+		}
+		if err := c.Create(ctx, sar); err != nil {
+			return false, errors.Wrapf(err, "cannot create SelfSubjectAccessReview for verb %q", verb)
+		}
+		if !sar.Status.Allowed {
+			return false, nil
+		}
+	}
+	return true, nil
 }
