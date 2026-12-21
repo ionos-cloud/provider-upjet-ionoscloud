@@ -2,6 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+- Added the Crossplane `safe-start` capability: on Crossplane v2 the managed resources are installed as `ManagedResourceDefinitions`, so a `ManagedResourceActivationPolicy` can activate only the ones you use, and each controller starts once its CRD exists. Existing installations keep their active resources, and on Crossplane v1 all controllers start as before. If Crossplane's default activation is turned off (`provider.defaultActivations={}`), new installations need a `ManagedResourceActivationPolicy` for the IONOS resources they use
+
 ## [0.6.4]
 - Updated Terraform provider to v6.7.44: MongoDB V2 `MongodbCluster` supports the `de/fra`, `de/txl`, `gb/lhr`, `fr/par`, `es/vit` and `us/mci` locations and drops `biConnectorEnabled`, which the Terraform provider removed; logging `Pipeline` gains `log[].labels` and `status.atProvider.statusMessage`, and a pipeline that ends up `FAILED` now fails right away with the API's status message instead of waiting for the timeout
 - Updated the Kafka examples (cluster and namespaced) to version 4.0.0, the only version the Terraform provider supports, and added `labels` to the logging `Pipeline` examples
