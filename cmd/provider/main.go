@@ -212,19 +212,18 @@ func main() {
 	canSafeStart, err := safeStartEnabled(ctx, mgr.GetClient(), mgr.GetRESTMapper(), log, safeStartPollInterval)
 	cancel()
 	kingpin.FatalIfError(err, "Cannot check whether the provider can watch CustomResourceDefinitions")
+	log.Info("Safe-start", "enabled", canSafeStart)
+	setupCluster, setupNamespaced := clustercontroller.Setup, namespacedcontroller.Setup
 	if canSafeStart {
 		log.Info("Safe-start enabled: each controller starts once the CRD of its kind is established")
 		crdGate := new(gate.Gate[schema.GroupVersionKind])
 		clusterOptions.Gate = crdGate
 		namespacedOptions.Gate = crdGate
 		kingpin.FatalIfError(customresourcesgate.Setup(mgr, xpcontroller.Options{Logger: log, Gate: crdGate}), "Cannot setup CRD gate")
-		kingpin.FatalIfError(clustercontroller.SetupGated(mgr, clusterOptions), "Cannot setup cluster scoped controllers")
-		kingpin.FatalIfError(namespacedcontroller.SetupGated(mgr, namespacedOptions), "Cannot setup namespaced controllers")
-	} else {
-		log.Info("Safe-start disabled: the provider is not allowed to watch CustomResourceDefinitions, starting all controllers")
-		kingpin.FatalIfError(clustercontroller.Setup(mgr, clusterOptions), "Cannot setup cluster scoped controllers")
-		kingpin.FatalIfError(namespacedcontroller.Setup(mgr, namespacedOptions), "Cannot setup namespaced controllers")
+		setupCluster, setupNamespaced = clustercontroller.SetupGated, namespacedcontroller.SetupGated
 	}
+	kingpin.FatalIfError(setupCluster(mgr, clusterOptions), "Cannot setup cluster scoped controllers")
+	kingpin.FatalIfError(setupNamespaced(mgr, namespacedOptions), "Cannot setup namespaced controllers")
 	kingpin.FatalIfError(mgr.Start(ctrl.SetupSignalHandler()), "Cannot start controller manager")
 }
 
